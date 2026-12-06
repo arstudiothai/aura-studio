@@ -442,6 +442,7 @@
     <h2>หายใจลึก ๆ แล้วเลือกไพ่ที่ดึงดูดใจคุณ</h2>
     <p>ไพ่ทาโรต์ชุดหลัก 22 ใบ สลับใหม่ทุกครั้ง</p>
     <p>ปล่อยใจเป็นอิสระ ไม่ต้องคิดมาก ✨</p>
+    <p id="repickNote" style="display:none;margin-top:0.8rem;color:#c9a84c;">ไม่พบไพ่ใบเดิมในเครื่องนี้ เลือกไพ่ใบใหม่ได้เลยค่ะ 🌿</p>
   </div>
 
   <div class="cards-grid" id="cardsGrid"></div>
@@ -452,6 +453,10 @@
 
   <div class="footer-note">กดไพ่ใบที่รู้สึกว่าใช่สำหรับวันนี้</div>
 </div>
+
+<!-- ป้ายชี้ ✕ (แสดงหลังส่งไพ่ · มือถือ) -->
+<div id="closeHint" style="display:none;position:fixed;top:8px;left:8px;z-index:200;background:#c9a84c;color:#0b1426;font-size:0.85rem;font-weight:600;padding:0.45rem 0.8rem;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.4);animation:hintBounce 1.2s ease-in-out infinite;">↖ กด ✕ มุมซ้ายบน เพื่อกลับไปแชต</div>
+<style>@keyframes hintBounce{0%,100%{transform:translate(0,0)}50%{transform:translate(-4px,-4px)}}</style>
 
 <!-- Result Overlay -->
 <div class="result-overlay" id="resultOverlay">
@@ -576,9 +581,17 @@ function selectCard(el, card) {
 
 
 // Get emotion from URL param
+const EMOTIONS = ['สับสน', 'กดดัน', 'เหนื่อย', 'อยากเริ่มใหม่', 'กังวล'];
 function getEmotion() {
   const params = new URLSearchParams(window.location.search);
-  return params.get('emotion') || 'สับสน';
+  const e = (params.get('emotion') || '').trim();
+  if (EMOTIONS.includes(e)) return e;
+  // 07-12-2026: ถ้าค่า emotion ผิด/เป็นตัวแปรค้าง เช่น {{cuf_...}} → ใช้อารมณ์ที่จำไว้ในเครื่อง หรือ "สับสน"
+  try {
+    const v = JSON.parse(localStorage.getItem('aura_last_card') || 'null');
+    if (v && EMOTIONS.includes(v.emotion)) return v.emotion;
+  } catch (err) {}
+  return 'สับสน';
 }
 
 function revealCard() {
@@ -638,8 +651,9 @@ let reReadFromChat = false; // true = เปิดจากปุ่ม "อ่�
 (function autoOpen() {
   const p = new URLSearchParams(window.location.search);
   // รับเลขไพ่แบบยืดหยุ่น: "15", "affiliate--15", " 15 " ฯลฯ → ใช้ตัวเลขท้ายสุด
-  const raw = p.get('card') || '';
-  const m = raw.match(/(\d{1,2})\s*$/);
+  // 07-12-2026: รับเฉพาะ "15" หรือ "affiliate--15" เท่านั้น · ค่าอื่น (เช่น {{cuf_15053002}} ที่ ManyChat ไม่ได้แทนค่า) = ไม่มีเลขไพ่
+  const raw = (p.get('card') || '').trim();
+  const m = raw.match(/^(?:affiliate--)?(\d{1,2})$/);
   const fromLink = m ? String(parseInt(m[1], 10)) : null;
   let card = fromLink ? cards.find(c => c.num === fromLink) : null;
   // 01-11-2026: ปุ่ม "อ่านไพ่อีกครั้ง" มี card= แต่ค่าว่าง (ManyChat ไม่ได้ใส่เลขไพ่) → ใช้ไพ่ใบล่าสุดที่เลือกบนเครื่องนี้แทน
@@ -650,7 +664,14 @@ let reReadFromChat = false; // true = เปิดจากปุ่ม "อ่�
     card = last ? cards.find(c => c.num === last) : null;
     fromDevice = !!card;
   }
-  if (!card) return;
+  if (!card) {
+    // ลิงก์ "อ่านไพ่อีกครั้ง" แต่เครื่องนี้ไม่มีไพ่ที่จำไว้ → หน้าเลือกไพ่ปกติ + บอกให้เลือกใบใหม่ (ไม่ขึ้น "ส่งแล้ว")
+    if (p.has('card')) {
+      const note = document.getElementById('repickNote');
+      if (note) note.style.display = 'block';
+    }
+    return;
+  }
   selectedCard = card;
   reReadFromChat = (!!fromLink && card.num === fromLink) || fromDevice;
   revealCard();
@@ -686,6 +707,9 @@ function showSent() {
   document.getElementById('backBtn').style.display = 'none';
   document.getElementById('backNote').style.display = 'none';
   document.getElementById('igDoneNote').style.display = 'block';
+  // 07-12-2026: มือถือ → ป้ายชี้ ✕ มุมซ้ายบนให้เห็นชัด
+  const hint = document.getElementById('closeHint');
+  if (hint && mobile) hint.style.display = 'block';
 }
 
 // ---- ช่องทาง Instagram (24-10-2026) ----
@@ -698,9 +722,10 @@ function isIG() {
   document.getElementById('backBtn').textContent = 'ส่งไพ่ให้ Aura';
   document.getElementById('desktopNote').style.display = 'none';
   // คำอธิบายเดียวกันทั้ง IG และ Messenger (Kik 28-10-2026: ให้สั้นและเหมือนกัน) · บรรทัด ✕ เฉพาะมือถือ
+  // 07-12-2026: บอกให้ชัดว่าปุ่มนี้ = กลับไปคุยกับ Aura ต่อในแชต (ชื่อปุ่มคงเดิม ตามคลิปสอน)
   document.getElementById('backNote').innerHTML = mobile
-    ? '① กดปุ่ม "ส่งไพ่ให้ Aura" เพื่อบอก Aura ว่าคุณได้ไพ่อะไร<br>② ถ้าหน้าว่างหรือยังอยู่หน้านี้ กด ✕ มุมซ้ายบน'
-    : 'กดปุ่ม "ส่งไพ่ให้ Aura" เพื่อบอก Aura ว่าคุณได้ไพ่อะไร';
+    ? '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ<br><span style="color:rgba(255,255,255,0.45);font-size:0.76rem;">ถ้ากดแล้วยังอยู่หน้านี้ กด ✕ มุมซ้ายบนของจอ</span>'
+    : '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ';
   // อ่านไพ่ใบเดิมซ้ำ (เปิดจากปุ่มในแชต) = ไพ่ส่งไปแล้ว → ไม่มีปุ่มส่ง บอกให้กด ✕ (IG 28-10 · Messenger ด้วย 29-10-2026)
   if (reReadFromChat) showSent();
 })();

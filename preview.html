@@ -607,9 +607,11 @@ function revealCard() {
 
   if (cardScripts && cardScripts[emotion]) {
     const s = cardScripts[emotion];
-    document.getElementById('scriptContent').textContent = s.main;
-    document.getElementById('focusContent').innerHTML = '✨ <strong>สิ่งที่ควรใส่ใจ</strong><br>' + s.focus;
-    document.getElementById('questionContent').innerHTML = '💭 <strong>คำถามสำหรับทบทวนตัวเอง</strong><br>' + s.question;
+    // 07-12-2026: กันเครื่องหมายหลุดท้ายข้อความ (เช่น "###")
+    const clean = t => String(t || '').replace(/[\s#]+$/, '').replace(/\n\s*#{2,}\s*\n/g, '\n\n');
+    document.getElementById('scriptContent').textContent = clean(s.main);
+    document.getElementById('focusContent').innerHTML = '✨ <strong>สิ่งที่ควรใส่ใจ</strong><br>' + clean(s.focus);
+    document.getElementById('questionContent').innerHTML = '💭 <strong>คำถามสำหรับทบทวนตัวเอง</strong><br>' + clean(s.question);
   } else {
     document.getElementById('scriptContent').textContent = 'กำลังเตรียมคำสะท้อนสำหรับไพ่ใบนี้ค่ะ ✨';
     document.getElementById('focusContent').textContent = '';

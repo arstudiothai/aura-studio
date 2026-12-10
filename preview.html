@@ -476,7 +476,7 @@
     <button class="result-btn" id="backBtn" onclick="goToMessenger()">กลับ Messenger →</button>
     <div id="desktopNote" style="display:none;text-align:center;margin-top:0.9rem;color:rgba(255,255,255,0.55);font-size:0.78rem;line-height:1.6;">ถ้าเปิดหน้านี้บนคอมพิวเตอร์ ปุ่มด้านบนจะเปิด Instagram บนเว็บ<br>แนะนำให้กลับไปที่แอป Instagram ในมือถือ ข้อความจาก Aura จะรออยู่ในแชตค่ะ</div>
     <div id="backNote" style="text-align:center;margin-top:0.9rem;color:rgba(255,255,255,0.6);font-size:0.82rem;line-height:1.6;">ถ้ากดแล้วไม่กลับเข้าแชต ให้กด ✕ หรือ "เสร็จ" ที่มุมบนของหน้าจอ<br>ข้อความจาก Aura จะรออยู่ในแชตค่ะ</div>
-    <div id="igDoneNote" style="display:none;text-align:center;margin-top:0.2rem;color:rgba(255,255,255,0.8);font-size:0.9rem;line-height:1.7;"><span id="doneText">✅ ส่งไพ่ให้ Aura แล้วค่ะ<br>กด ✕ มุมซ้ายบน เพื่อกลับไปแชต</span><br><a href="#" onclick="goToMessenger();return false;" style="color:rgba(255,255,255,0.4);font-size:0.75rem;">ยังไม่ได้รับข้อความในแชต? กดส่งไพ่อีกครั้ง</a></div>
+    <div id="igDoneNote" style="display:none;text-align:center;margin-top:0.2rem;color:rgba(255,255,255,0.8);font-size:0.9rem;line-height:1.7;"><span id="doneText">✅ ส่งไพ่ให้ Aura แล้วค่ะ<br>กด ✕ มุมซ้ายบน เพื่อกลับไปแชต</span><br><a href="#" onclick="goToMessenger(true);return false;" style="color:rgba(255,255,255,0.4);font-size:0.75rem;">ยังไม่ได้รับข้อความในแชต? กดส่งไพ่อีกครั้ง</a></div>
     <div id="repickWrap" style="text-align:center;margin-top:0.8rem;display:none;"><a href="#" onclick="repick();return false;" style="color:rgba(201,168,76,0.7);font-size:0.8rem;">เลือกไพ่ใบใหม่</a></div>
   </div>
 </div>
@@ -680,7 +680,13 @@ let reReadFromChat = false; // true = เปิดจากปุ่ม "อ่�
   document.getElementById('repickWrap').style.display = 'block';
 })();
 
-function goToMessenger() {
+function goToMessenger(force) {
+  // 10-12-2026: Messenger บนมือถือ → ไม่เปิดลิงก์ m.me แล้ว
+  // (ทดสอบ 10-12: ลิงก์ m.me จากเบราว์เซอร์ในแอป Messenger ถูกพาไปเปิดแอป Facebook แทนแชต และ ref ไม่ถึง ManyChat ·
+  //  ManyChat ส่ง Aura Picks เองหลัง 30 วิ จาก Smart Delay อยู่แล้ว) → แค่ขึ้น "ส่งแล้ว" + ให้กด ✕ กลับห้องแชตเดิม
+  // ลิงก์ "ยังไม่ได้รับข้อความในแชต?" ส่ง force=true = เปิดลิงก์ m.me แบบเดิม (ทางสำรอง) · IG และคอมพิวเตอร์ ทำแบบเดิม
+  const onMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (!force && !isIG() && onMobile) { showSent(); return; }
   // ManyChat already knows {{topic}} and {{emotion}} from earlier in the flow —
   // the Affiliate Flow's Condition Blocks read those custom fields directly,
   // so the ref here just needs to match the single Starting Step trigger.
@@ -726,7 +732,9 @@ function isIG() {
   // คำอธิบายเดียวกันทั้ง IG และ Messenger (Kik 28-10-2026: ให้สั้นและเหมือนกัน) · บรรทัด ✕ เฉพาะมือถือ
   // 07-12-2026: บอกให้ชัดว่าปุ่มนี้ = กลับไปคุยกับ Aura ต่อในแชต (ชื่อปุ่มคงเดิม ตามคลิปสอน)
   document.getElementById('backNote').innerHTML = mobile
-    ? '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ<br><span style="color:rgba(255,255,255,0.45);font-size:0.76rem;">ถ้ากดแล้วยังอยู่หน้านี้ กด ✕ มุมซ้ายบนของจอ</span>'
+    ? (isIG()
+        ? '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ<br><span style="color:rgba(255,255,255,0.45);font-size:0.76rem;">ถ้ากดแล้วยังอยู่หน้านี้ กด ✕ มุมซ้ายบนของจอ</span>'
+        : '👆 กดปุ่มนี้ แล้วกด ✕ มุมซ้ายบน เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ')
     : '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ';
   // อ่านไพ่ใบเดิมซ้ำ (เปิดจากปุ่มในแชต) = ไพ่ส่งไปแล้ว → ไม่มีปุ่มส่ง บอกให้กด ✕ (IG 28-10 · Messenger ด้วย 29-10-2026)
   if (reReadFromChat) showSent();

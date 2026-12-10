@@ -686,7 +686,8 @@ function goToMessenger(force) {
   //  ManyChat ส่ง Aura Picks เองหลัง 30 วิ จาก Smart Delay อยู่แล้ว) → แค่ขึ้น "ส่งแล้ว" + ให้กด ✕ กลับห้องแชตเดิม
   // ลิงก์ "ยังไม่ได้รับข้อความในแชต?" ส่ง force=true = เปิดลิงก์ m.me แบบเดิม (ทางสำรอง) · IG และคอมพิวเตอร์ ทำแบบเดิม
   const onMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  if (!force && !isIG() && onMobile) { showSent(); return; }
+  // 10-12-2026 (21:20): IG ด้วย — ลิงก์ ig.me จากเบราว์เซอร์ในแอป IG เปิด instagram.com เวอร์ชันเว็บในหน้าเดิม (ไม่ใช่แอป · ปุ่มในแชตกดยาก) → มือถือทุกช่องทางไม่เปิดลิงก์
+  if (!force && onMobile) { showSent(); return; }
   // ManyChat already knows {{topic}} and {{emotion}} from earlier in the flow —
   // the Affiliate Flow's Condition Blocks read those custom fields directly,
   // so the ref here just needs to match the single Starting Step trigger.
@@ -732,9 +733,7 @@ function isIG() {
   // คำอธิบายเดียวกันทั้ง IG และ Messenger (Kik 28-10-2026: ให้สั้นและเหมือนกัน) · บรรทัด ✕ เฉพาะมือถือ
   // 07-12-2026: บอกให้ชัดว่าปุ่มนี้ = กลับไปคุยกับ Aura ต่อในแชต (ชื่อปุ่มคงเดิม ตามคลิปสอน)
   document.getElementById('backNote').innerHTML = mobile
-    ? (isIG()
-        ? '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ<br><span style="color:rgba(255,255,255,0.45);font-size:0.76rem;">ถ้ากดแล้วยังอยู่หน้านี้ กด ✕ มุมซ้ายบนของจอ</span>'
-        : '👆 กดปุ่มนี้ แล้วกด ✕ มุมซ้ายบน เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ')
+    ? '👆 กดปุ่มนี้ แล้วกด ✕ มุมซ้ายบน เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ'
     : '👆 กดปุ่มนี้เพื่อกลับไปคุยกับ Aura ต่อในแชต<br>Aura จะส่ง Aura Picks และคำถามทบทวนไปรอไว้ให้ค่ะ';
   // อ่านไพ่ใบเดิมซ้ำ (เปิดจากปุ่มในแชต) = ไพ่ส่งไปแล้ว → ไม่มีปุ่มส่ง บอกให้กด ✕ (IG 28-10 · Messenger ด้วย 29-10-2026)
   if (reReadFromChat) showSent();
